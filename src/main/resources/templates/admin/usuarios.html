@@ -58,7 +58,7 @@
                                 <span th:class="${u.status == 'ATIVO' ? 'badge badge-status-ativo' : 'badge badge-status-bloqueado'}" th:text="${u.status}"></span>
                             </td>
                             <td>
-                                <span th:class="${u.tentativasFalha > 0 ? 'badge bg-warning text-dark' : 'badge bg-secondary'}" th:text="${u.tentativasFalha}"></span>
+                                <span th:class="${u.tentativasFalha > 0 ? 'badge badge-attempts' : 'badge badge-zero'}" th:text="${u.tentativasFalha}"></span>
                             </td>
                             <td th:text="${u.ultimoLoginEm != null ? #temporals.format(u.ultimoLoginEm, 'dd/MM/yyyy HH:mm') : 'Nunca'}"></td>
                             <td class="text-end">
@@ -75,7 +75,7 @@
                             </td>
                         </tr>
                         <tr th:if="${usuarios.empty}">
-                            <td colspan="7" class="text-center py-5 text-secondary">
+                            <td colspan="7" class="text-center py-5 text-label">
                                 <i class="bi bi-people fs-1 d-block mb-2 opacity-50"></i>
                                 Nenhum usuário encontrado
                             </td>

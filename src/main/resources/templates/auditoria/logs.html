@@ -9,7 +9,7 @@
     <!-- Filters Form -->
     <div class="card mb-4">
         <div class="card-header">
-            <h5 class="card-title mb-0"><i class="bi bi-funnel me-2"></i>Filtros</h5>
+            <h5 class="card-title mb-0"><i class="bi bi-funnel me-2" style="color: var(--accent-primary);"></i>Filtros</h5>
         </div>
         <div class="card-body">
             <form method="get" class="row g-3" data-testid="filtros-form">
@@ -83,7 +83,7 @@
                             <td th:text="${log.detalhes != null ? log.detalhes : '-' }" class="text-truncate" style="max-width: 300px;"></td>
                         </tr>
                         <tr th:if="${logs.empty}">
-                            <td colspan="5" class="text-center py-5 text-secondary">
+                            <td colspan="5" class="text-center py-5 text-label">
                                 <i class="bi bi-journal-text fs-1 d-block mb-2 opacity-50"></i>
                                 Nenhum log encontrado
                             </td>
