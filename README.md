@@ -1,189 +1,179 @@
 # AccessGuard
 
-Sistema corporativo de IAM (Identity and Access Management) com RBAC, proteção contra força bruta e log de auditoria imutável.
+![Java](https://img.shields.io/badge/Java-21-ED8B00?style=flat-square&logo=openjdk&logoColor=white)
+![Spring Boot](https://img.shields.io/badge/Spring_Boot-3.3.2-6DB33F?style=flat-square&logo=springboot&logoColor=white)
+![Spring Security](https://img.shields.io/badge/Spring_Security-6-6DB33F?style=flat-square&logo=springsecurity&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-16-4169E1?style=flat-square&logo=postgresql&logoColor=white)
+![Swagger](https://img.shields.io/badge/OpenAPI-Swagger_UI-85EA2D?style=flat-square&logo=swagger&logoColor=black)
 
-## Visão Geral
+Sistema corporativo de **IAM (Identity and Access Management)** desenvolvido em Java 21 e Spring Boot, com controle de acesso baseado em papéis (**RBAC**), proteção automática contra ataques de força bruta e trilha de auditoria imutável.
 
-O AccessGuard é uma aplicação Spring Boot que implementa controle de acesso baseado em papéis (RBAC), proteção automática contra ataques de força bruta com bloqueio de conta após 3 tentativas falhas, e trilha de auditoria completa de eventos de autenticação e autorização.
+---
 
-### Funcionalidades Principais
+## Funcionalidades e Demonstração
 
-- **RBAC**: Três papéis — `ADMIN`, `AUDITOR`, `COLABORADOR`
-- **Proteção contra Força Bruta**: Bloqueio automático após 3 tentativas de senha incorreta; desbloqueio apenas por administrador
-- **Auditoria Imutável**: Log de todos os eventos (login sucesso/falha, conta bloqueada, usuário inexistente, ações administrativas)
-- **Autenticação Stateless JWT**: API REST com tokens JWT (expiração 30 min)
-- **Interface Web**: Thymeleaf com fragmentos reutilizáveis
-- **Documentação OpenAPI/Swagger**: Disponível em `/swagger-ui.html`
+### 1. Autenticação e Controle de Acesso (RBAC)
+O sistema segrega permissões em três perfis (`ADMIN`, `AUDITOR` e `COLABORADOR`) tanto na interface Web (sessão stateful com proteção CSRF) quanto na API REST (stateless com tokens JWT).
+
+![Demonstração de Login e RBAC](assets/01-login-rbac.gif)
+
+---
+
+### 2. Proteção contra Força Bruta e Gestão de Contas
+Após **3 tentativas consecutivas** de senha incorreta, a conta é automaticamente bloqueada (`BLOQUEADO`), impedindo novas tentativas até que um administrador realize o desbloqueio no painel administrativo.
+
+![Demonstração de Bloqueio e Desbloqueio](assets/02-forca-bruta-bloqueio.gif)
+
+---
+
+### 3. Trilha de Auditoria Imutável
+Todos os eventos críticos de segurança (`LOGIN_SUCESSO`, `LOGIN_FALHA`, `CONTA_BLOQUEADA`, `CONTA_DESBLOQUEADA`, `USUARIO_INEXISTENTE` e ações administrativas) são gravados de forma assíncrona com endereço IP, User-Agent e data/hora.
+
+![Demonstração da Auditoria de Acessos](assets/03-auditoria-logs.gif)
+
+---
 
 ## Stack Tecnológica
 
 | Camada | Tecnologia |
 |--------|------------|
-| Framework | Spring Boot 3.3.x |
-| Segurança | Spring Security 6, JWT (jjwt 0.12.5) |
-| Persistência | Spring Data JPA, Hibernate, PostgreSQL (produção) / H2 (testes) |
-| Migração | Flyway |
-| Template | Thymeleaf |
-| Documentação | Springdoc OpenAPI 2.6 |
-| Testes | JUnit 5, MockMvc, Testcontainers, REST Assured, Playwright |
-| Build | Maven Wrapper |
+| Linguagem & Runtime | Java 21 |
+| Framework | Spring Boot 3.3.2 |
+| Segurança & Auth | Spring Security 6, JJWT 0.12.5, BCrypt, CSRF Protection |
+| Persistência & Migração | Spring Data JPA, Hibernate 6, PostgreSQL (produção) / H2 (testes), Flyway |
+| Interface Web | Thymeleaf, Bootstrap 5 (Enterprise Dark Theme) |
+| Documentação API | Springdoc OpenAPI 2.6 (Swagger UI) |
+| Testes Automatizados | JUnit 5, Spring Security Test, MockMvc |
+| Infraestrutura & Build | Docker Compose, Maven Wrapper (`./mvnw`) |
 
-## Diagrama: Fluxo de Bloqueio por Força Bruta
+---
+
+## Fluxo de Bloqueio por Força Bruta
 
 ```mermaid
 flowchart TD
-    A[Requisição POST /api/auth/login] --> B{Usuário existe?}
+    A[Tentativa de Login Web ou POST /api/auth/login] --> B{Usuário existe?}
     B -- Não --> C[Auditar USUARIO_INEXISTENTE]
-    C --> D[Retornar 401 Credenciais inválidas]
-    B -- Sim --> E{Conta BLOQUEADA?}
+    C --> D[Retornar 401 / Credenciais inválidas]
+    B -- Sim --> E{Status == BLOQUEADO?}
     E -- Sim --> F[Lançar LockedException]
     F --> D
-    E -- Não --> G{Senha correta?}
+    E -- Não --> G{Senha válida?}
     G -- Não --> H[Incrementar tentativas_falha]
-    H --> I{tentativas >= 3?}
-    I -- Sim --> J[Status = BLOQUEADO]
+    H --> I{tentativas_falha >= 3?}
+    I -- Sim --> J[Alterar Status para BLOQUEADO]
     J --> K[Auditar CONTA_BLOQUEADA]
     K --> D
     I -- Não --> L[Auditar LOGIN_FALHA]
     L --> D
-    G -- Sim --> M[Resetar tentativas_falha = 0]
-    M --> N{Status era BLOQUEADO?}
-    N -- Sim --> O[Status = ATIVO]
-    N -- Não --> P[Manter status atual]
-    O --> Q[Atualizar ultimo_login_em]
-    P --> Q
-    Q --> R[Criar Sessão]
-    R --> S[Auditar LOGIN_SUCESSO via EventListener]
-    S --> T[Gerar JWT]
-    T --> U[Retornar 200 + token + userInfo]
+    G -- Sim --> M[Zerar tentativas_falha = 0]
+    M --> N[Atualizar ultimo_login_em]
+    N --> O[Auditar LOGIN_SUCESSO via EventListener]
+    O --> P[Criar Sessão Web / Gerar Token JWT]
+    P --> Q[Acesso Liberado]
 ```
+
+---
 
 ## Credenciais de Demonstração
 
-| Email | Senha | Papel |
-|-------|-------|-------|
-| `admin@accessguard.com` | `Admin@123` | ADMIN |
-| `auditor@accessguard.com` | `Auditor@123` | AUDITOR |
-| `colab@accessguard.com` | `Colab@123` | COLABORADOR |
+Na primeira execução com banco vazio, o `DataInitializer` cria automaticamente os usuários padrão:
 
-> Os usuários são criados automaticamente na primeira execução se o banco estiver vazio (`DataInitializer`).
+| Papel | E-mail | Senha | Permissões |
+|-------|--------|-------|------------|
+| **ADMIN** | `admin@accessguard.com` | `Admin@123` | Acesso total, gestão/desbloqueio de usuários e auditoria |
+| **AUDITOR** | `auditor@accessguard.com` | `Auditor@123` | Dashboard, perfil próprio e consulta aos logs de auditoria |
+| **COLABORADOR** | `colab@accessguard.com` | `Colab@123` | Dashboard e gerenciamento do próprio perfil e senha |
 
-## Endpoints e Rotas (RBAC)
+---
+
+## Matriz de Endpoints e Rotas (RBAC)
 
 ### API REST (`/api/**`) — Autenticação via Bearer Token JWT
 
-| Método | Rota | Papéis Permitidos | Descrição |
-|--------|------|-------------------|-----------|
-| POST | `/api/auth/login` | Público | Autentica e retorna JWT |
-| POST | `/api/auth/logout` | Autenticado | Invalida contexto (stateless) |
-| POST | `/api/auth/validate` | Autenticado | Valida token e retorna userInfo |
-| GET | `/api/admin/usuarios` | ADMIN | Lista usuários paginada |
-| POST | `/api/admin/usuarios` | ADMIN | Cria novo usuário |
-| GET | `/api/admin/usuarios/{id}` | ADMIN | Busca usuário por ID |
-| PUT | `/api/admin/usuarios/{id}` | ADMIN | Atualiza usuário |
-| DELETE | `/api/admin/usuarios/{id}` | ADMIN | Exclui usuário |
-| POST | `/api/admin/usuarios/{id}/desbloquear` | ADMIN | Desbloqueia conta bloqueada |
-| GET | `/api/auditoria` | ADMIN, AUDITOR | Lista logs de auditoria paginada |
-| GET | `/api/perfil` | Autenticado | Dados do usuário logado |
-| PUT | `/api/perfil` | Autenticado | Atualiza nome/email próprio |
-| PUT | `/api/perfil/senha` | Autenticado | Altera própria senha |
+| Método | Endpoint | Papéis Permitidos | Descrição |
+|--------|----------|-------------------|-----------|
+| `POST` | `/api/auth/login` | Público | Autentica credenciais e retorna JWT |
+| `POST` | `/api/auth/logout` | Autenticado | Encerra contexto de autenticação |
+| `POST` | `/api/auth/validate` | Autenticado | Valida token ativo e retorna dados do usuário |
+| `GET` | `/api/admin/usuarios` | `ADMIN` | Lista usuários paginada |
+| `POST` | `/api/admin/usuarios` | `ADMIN` | Cria novo usuário |
+| `GET` | `/api/admin/usuarios/{id}` | `ADMIN` | Busca usuário por ID |
+| `PUT` | `/api/admin/usuarios/{id}` | `ADMIN` | Atualiza dados, papel ou status do usuário |
+| `DELETE` | `/api/admin/usuarios/{id}` | `ADMIN` | Remove usuário |
+| `POST` | `/api/admin/usuarios/{id}/desbloquear` | `ADMIN` | Desbloqueia conta e zera tentativas falhas |
+| `GET` | `/api/auditoria` | `ADMIN`, `AUDITOR` | Consulta logs de auditoria paginados |
+| `GET` | `/api/perfil` | Autenticado | Retorna dados do usuário autenticado |
+| `PUT` | `/api/perfil` | Autenticado | Atualiza nome ou e-mail próprio |
+| `PUT` | `/api/perfil/senha` | Autenticado | Altera a própria senha |
 
-### Interface Web (Thymeleaf) — Sessão com Cookie
+### Interface Web (Thymeleaf) — Sessão com Cookie HttpOnly
 
 | Rota | Papéis Permitidos | Descrição |
 |------|-------------------|-----------|
-| `/login` | Público | Página de login |
-| `/logout` | Autenticado | Logout |
-| `/dashboard` | Todos autenticados | Painel principal |
-| `/perfil` | Todos autenticados | Perfil do usuário |
-| `/admin/usuarios` | ADMIN | Gestão de usuários |
-| `/auditoria` | ADMIN, AUDITOR | Visualização de logs |
+| `/login` | Público | Página de autenticação |
+| `/logout` | Autenticado | Encerramento de sessão (POST com token CSRF) |
+| `/dashboard` | Todos autenticados | Painel de resumo da conta |
+| `/perfil` | Todos autenticados | Edição de perfil e alteração de senha |
+| `/admin/usuarios` | `ADMIN` | Gestão e desbloqueio de usuários |
+| `/auditoria` | `ADMIN`, `AUDITOR` | Consulta e filtragem da trilha de auditoria |
 
-## Comandos
+---
+
+## Como Executar Localmente
 
 ### Pré-requisitos
 - Java 21+
-- Docker (para PostgreSQL) ou PostgreSQL local na porta 5432
+- Docker e Docker Compose
 
-### Subir banco de dados (Docker)
+### 1. Subir o banco de dados PostgreSQL
 ```bash
 docker compose up -d
 ```
 
-### Rodar aplicação (desenvolvimento)
+### 2. Iniciar a aplicação
 ```bash
 ./mvnw spring-boot:run
 ```
-Acesse: http://localhost:8080  
-Swagger: http://localhost:8080/swagger-ui.html
+- **Interface Web:** `http://localhost:8080`
+- **Swagger UI:** `http://localhost:8080/swagger-ui.html`
 
-### Rodar com perfil Docker (usa variáveis de ambiente do compose)
+### 3. Executar a suíte de testes automatizados
 ```bash
-./mvnw spring-boot:run -Dspring-boot.run.profiles=docker
+./mvnw clean test
 ```
 
-### Executar testes
-```bash
-# Testes unitários + integração
-./mvnw test
-
-# Build completo com Testcontainers (integração + contrato)
-./mvnw verify
-```
-
-### Migrações Flyway
-```bash
-# Aplicar migrações (produção)
-./mvnw flyway:migrate
-
-# Limpar e reaplicar (cuidado: apaga dados)
-./mvnw flyway:clean flyway:migrate
-```
+---
 
 ## Estrutura do Projeto
 
-```
+```text
 src/main/java/com/accessguard
 ├── api
-│   ├── controller     # Controllers REST
-│   └── dto            # Records de request/response
+│   ├── controller     # Controllers REST (/api/auth, /api/admin, /api/auditoria, /api/perfil)
+│   └── dto            # Records de entrada e saída
 ├── auditoria
 │   ├── AuditService / AuditServiceImpl
-│   └── AuthenticationAuditListener  # @Async event listener
+│   └── AuthenticationAuditListener  # Listener assíncrono (@Async)
 ├── config
-│   ├── AsyncConfig              # @EnableAsync
-│   └── DataInitializer          # Carga inicial de usuários
+│   ├── AsyncConfig              # Configuração de execução assíncrona
+│   └── DataInitializer          # Carga inicial dos usuários padrão
 ├── domain
 │   ├── auditoria    # EventoAuditoria, LogAcesso, LogAcessoRepository
 │   ├── sessao       # Sessao, SessaoRepository
 │   └── usuario      # Usuario, Role, StatusUsuario, UsuarioRepository
 ├── security
 │   ├── AccessGuardUserDetails / UserDetailsService
-│   ├── BruteForceAuthenticationProvider  # Provider customizado
+│   ├── BruteForceAuthenticationProvider  # Provider customizado de bloqueio
 │   ├── JwtUtil / JwtAuthenticationFilter
-│   ├── SecurityConfig           # 2 SecurityFilterChain (api + web)
+│   ├── SecurityConfig           # Cadeias de filtros independentes (API vs Web)
 │   └── LoginSuccessHandler / LoginFailureHandler
 └── web
     └── controllers    # Controllers Thymeleaf (Admin, Auditoria, Dashboard, Login, Perfil)
 ```
 
-## Variáveis de Ambiente Principais
+---
 
-| Variável | Padrão | Descrição |
-|----------|--------|-----------|
-| `JWT_SECRET` | (chave fixa em application.yml) | Chave HMAC para assinar JWT (mín. 32 chars) |
-| `SPRING_DATASOURCE_URL` | `jdbc:postgresql://localhost:5432/accessguard` | URL do banco |
-| `SPRING_DATASOURCE_USERNAME` | `accessguard` | Usuário do banco |
-| `SPRING_DATASOURCE_PASSWORD` | `accessguard` | Senha do banco |
+## Qualidade de Software (QA)
 
-## Observações de Segurança
-
-- Senhas armazenadas com BCrypt (cost default 10)
-- Tokens JWT expiram em 30 minutos (`accessguard.jwt.expiration`)
-- Contas bloqueadas só podem ser desbloqueadas por ADMIN via `POST /api/admin/usuarios/{id}/desbloquear`
-- Auditoria registra IP (considera `X-Forwarded-For`, `X-Real-IP`) e User-Agent
-- API REST é stateless; interface web usa sessão com cookie HttpOnly
-
-## Licença
-
-Uso educacional / corporativo interno.
+A documentação completa de Engenharia de Qualidade aplicada a este projeto — incluindo modelagem de testes **ISTQB CTFL v4.0** (Tabela de Decisão RBAC, Transição de Estados e Análise de Valor Limite), coleção **Postman + Newman CLI**, automação **Web E2E** e relatórios de defeitos — encontra-se no repositório complementar **`AccessGuard-QA-Portfolio`**.
