@@ -55,7 +55,7 @@ public class AuthApiController {
         return ResponseEntity.ok(new LoginResponse(
             token,
             "Bearer",
-            1800L,
+            jwtUtil.getExpirationMs() / 1000,
             userInfo
         ));
     }

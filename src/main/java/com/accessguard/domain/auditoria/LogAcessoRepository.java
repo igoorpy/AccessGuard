@@ -11,6 +11,4 @@ import java.util.List;
 
 @Repository
 public interface LogAcessoRepository extends JpaRepository<LogAcesso, Long>, JpaSpecificationExecutor<LogAcesso> {
-
-    List<LogAcesso> findAllByOrderByCriadoEmDesc();
 }

@@ -25,19 +25,6 @@ public class AuthenticationAuditListener {
         auditService.registrar(email, ip, EventoAuditoria.LOGIN_SUCESSO, detalhes);
     }
 
-    @EventListener
-    public void onAuthenticationFailure(AuthenticationFailureBadCredentialsEvent event) {
-        String email = event.getAuthentication().getName();
-        String ip = extractIp(event.getAuthentication().getDetails());
-
-        // O BruteForceAuthenticationProvider já audita LOGIN_FALHA e CONTA_BLOQUEADA
-        // Aqui apenas registramos falhas genéricas se necessário
-        if (!event.getException().getMessage().contains("bloqueada")) {
-            String detalhes = "Tentativa de login falha: " + event.getException().getMessage();
-            auditService.registrar(email, ip, EventoAuditoria.LOGIN_FALHA, detalhes);
-        }
-    }
-
     private String extractIp(Object details) {
         if (details instanceof WebAuthenticationDetails webDetails) {
             return webDetails.getRemoteAddress();

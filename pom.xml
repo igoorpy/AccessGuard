@@ -19,8 +19,6 @@
         <project.reporting.outputEncoding>UTF-8</project.reporting.outputEncoding>
         <testcontainers.version>1.20.1</testcontainers.version>
         <rest-assured.version>5.5.0</rest-assured.version>
-        <playwright.version>1.38.0</playwright.version>
-        <playwright.skip>true</playwright.skip>
         <flyway.version>10.22.0</flyway.version>
     </properties>
 
@@ -90,13 +88,7 @@
             <artifactId>flyway-core</artifactId>
         </dependency>
 
-        <!-- Security: BCrypt -->
-        <dependency>
-            <groupId>org.mindrot</groupId>
-            <artifactId>jbcrypt</artifactId>
-            <version>0.4</version>
-        </dependency>
-
+        
         <!-- JWT -->
         <dependency>
             <groupId>io.jsonwebtoken</groupId>
@@ -165,15 +157,6 @@
             <version>${rest-assured.version}</version>
             <scope>test</scope>
         </dependency>
-
-        <!-- Playwright - add when E2E tests are implemented
-        <dependency>
-            <groupId>com.microsoft.playwright</groupId>
-            <artifactId>playwright-junit5</artifactId>
-            <version>${playwright.version}</version>
-            <scope>test</scope>
-        </dependency>
-    -->
     </dependencies>
 
     <build>
@@ -182,14 +165,6 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <version>${spring-boot.version}</version>
-                <configuration>
-                    <excludes>
-                        <exclude>
-                            <groupId>org.projectlombok</groupId>
-                            <artifactId>lombok</artifactId>
-                        </exclude>
-                    </excludes>
-                </configuration>
             </plugin>
             <plugin>
                 <groupId>org.apache.maven.plugins</groupId>

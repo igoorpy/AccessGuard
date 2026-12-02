@@ -1,9 +1,11 @@
 package com.accessguard.api.controller;
 
+import com.accessguard.auditoria.AuditService;
 import com.accessguard.api.dto.LoginResponse;
 import com.accessguard.api.dto.PerfilUpdateRequest;
 import com.accessguard.api.dto.SenhaUpdateRequest;
 import com.accessguard.api.dto.UsuarioDTO;
+import com.accessguard.domain.auditoria.EventoAuditoria;
 import com.accessguard.domain.usuario.Usuario;
 import com.accessguard.domain.usuario.UsuarioRepository;
 import com.accessguard.security.AccessGuardUserDetails;
@@ -19,10 +21,12 @@ public class PerfilApiController {
 
     private final UsuarioRepository usuarioRepository;
     private final PasswordEncoder passwordEncoder;
+    private final AuditService auditService;
 
-    public PerfilApiController(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder) {
+    public PerfilApiController(UsuarioRepository usuarioRepository, PasswordEncoder passwordEncoder, AuditService auditService) {
         this.usuarioRepository = usuarioRepository;
         this.passwordEncoder = passwordEncoder;
+        this.auditService = auditService;
     }
 
     @GetMapping
@@ -37,6 +41,7 @@ public class PerfilApiController {
         Usuario usuario = usuarioRepository.findByEmail(userDetails.getUsername()).orElseThrow();
         usuario.setNome(request.nome());
         usuario = usuarioRepository.save(usuario);
+        auditService.registrar(usuario.getEmail(), getClientIp(), EventoAuditoria.PERFIL_ALTERADO, "Nome do perfil alterado");
         return ResponseEntity.ok(toDTO(usuario));
     }
 
@@ -55,7 +60,25 @@ public class PerfilApiController {
 
         usuario.setSenhaHash(passwordEncoder.encode(request.novaSenha()));
         usuarioRepository.save(usuario);
+        auditService.registrar(usuario.getEmail(), getClientIp(), EventoAuditoria.SENHA_ALTERADA, "Senha do usuário alterada");
         return ResponseEntity.ok().build();
+    }
+
+    private String getClientIp() {
+        var request = org.springframework.web.context.request.RequestContextHolder.getRequestAttributes();
+        if (request instanceof org.springframework.web.context.request.ServletRequestAttributes attrs) {
+            jakarta.servlet.http.HttpServletRequest req = attrs.getRequest();
+            String xForwardedFor = req.getHeader("X-Forwarded-For");
+            if (xForwardedFor != null && !xForwardedFor.isEmpty()) {
+                return xForwardedFor.split(",")[0].trim();
+            }
+            String xRealIp = req.getHeader("X-Real-IP");
+            if (xRealIp != null && !xRealIp.isEmpty()) {
+                return xRealIp;
+            }
+            return req.getRemoteAddr();
+        }
+        return "unknown";
     }
 
     private UsuarioDTO toDTO(Usuario u) {

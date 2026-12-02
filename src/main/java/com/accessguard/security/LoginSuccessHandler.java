@@ -16,7 +16,7 @@ public class LoginSuccessHandler implements AuthenticationSuccessHandler {
     public void onAuthenticationSuccess(HttpServletRequest request,
                                          HttpServletResponse response,
                                          Authentication authentication) throws IOException, ServletException {
-        // A auditoria já foi feita no BruteForceAuthenticationProvider
+        // A auditoria LOGIN_SUCESSO é feita em AuthenticationAuditListener.onAuthenticationSuccess
         // Redireciona para o dashboard
         response.sendRedirect("/dashboard");
     }
